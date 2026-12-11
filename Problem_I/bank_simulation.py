@@ -14,12 +14,11 @@ class BankSimulation:
         self.random_generator = None # it is created in run().
         self.account_prob = 0.3 # the probability of a customer type being ACCOUNT.
         self.end_time = 0 # clock time of the simulation's end.
-
         # lists for customers, servers and a dictionary for queues:
-        self.customers = []
-        self.servers = []
-        self.queues = {}
-       
+        self.customers: list[Customer] = []
+        self.servers: list[Server] = []
+        self.queues: dict[ServerType, Queue] = {}
+
     def run(self, extra_server_type=None):
         """Responsible for running the simulation and generating the simulation table's rows.
         Returns the list of served customers (the simulation table), one customer per row."""
@@ -39,11 +38,9 @@ class BankSimulation:
             # customer routing: route() is called on each generated customer first, then a server is assigned to the customer
             # based on which server can start the earliest.
             # when more than one server can start at the same time (all idle at arrival),
-            # ties are broken with the server ID, letting the smaller ID win.
+            # the server with a smaller ID is picked.
             queue_type = self.route(customer) # route() call.
-            # list of servers to be assigned to the customer if they are of the appropriate type.
-            candidate_servers = [s for s in self.servers if s.server_type == queue_type]
-            best_server = min(candidate_servers, key=lambda s: (max(s.free_at, customer.arrival_time), s.server_id)) # tie-breaking in the key.
+            best_server = self.pick_server(customer, queue_type) # picking the server.
             best_server.serve(customer) # the picked server is assigned to the customer to serve them.
             self.queues[queue_type].record_wait(customer) # recording the customer and if they have waited.
             waiting_count = self.count_waiting(queue_type, customer.arrival_time)
@@ -89,9 +86,9 @@ class BankSimulation:
             else:
                 self.queues[server_type] = Queue(server_type)
 
-    
     def generate_customer(self, cust_id, last_arrival):
-        """Helper function to generate customers."""
+        """Helper function to generate customers. Returns a customer object with the following assigned:
+        its random numbers, type, inter-arrival time, arrival time, and service time."""
 
         rnd_interarrival = self.random_generator.nextDouble()
         interarrival_time = self.distributions["bank_interarrival"].sample(rnd_interarrival)
@@ -114,7 +111,7 @@ class BankSimulation:
 
         return Customer(cust_id, rnd_cust_type, cust_type,
                  rnd_interarrival, interarrival_time, arrival_time, rnd_service_time, service_time)
-    
+
     def route(self, customer):
         """Helper function to route each customer to the correct queue. Returns the queue type the customer should go into.
         Automatically routes customers to CS queues if the customer's type is account.
@@ -128,6 +125,13 @@ class BankSimulation:
             else:
                 queue_type = ServerType.DRIVE_IN
         return queue_type
+
+    def pick_server(self, customer, queue_type):
+        """Returns the server of that queue type that can start the earliest.
+        Ties are broken with the server ID, picking the server with the smaller ID."""
+        candidate_servers = [s for s in self.servers if s.server_type == queue_type]
+        best_server = min(candidate_servers, key=lambda s: (max(s.free_at, customer.arrival_time), s.server_id)) # tie-breaking in the key.
+        return best_server
 
     def count_waiting(self, queue_type, current_time):
         """Counts the number of customers routed to a queue whose service start time is later than the given time."""
