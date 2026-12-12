@@ -1,9 +1,13 @@
+# Problem II, simulation results analysis
+
 import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from Problem_II.dealer_simulation import CarDealerSimulation
 
+# Computes the performance metrics of
+# a single run. 
 class CarDealerMetrics:
     def __init__(self, results):
         self.results = results
@@ -28,7 +32,12 @@ class CarDealerMetrics:
     def avg_net_profit(self):
         profits = self.results["daily_profit"]
         return sum(profits) / len(profits)
+
     
+    # Computes the theoretical and experimental means
+    # for the demand and lead time and returns a dict
+    # with these values. 
+
     def theoretical_vs_experimental(self):
         demand_dist = self.results["demand_distribution"]
         lead_dist = self.results["lead_time_distribution"]
@@ -48,12 +57,13 @@ class CarDealerMetrics:
         
 class CarDealerExperiment:
     def __init__(self, days=100, seeds=40):
-        self.days = days
-        self.seeds = seeds
-        self.outcomes = {}
+        self.days = days  # holds simulation length
+        self.seeds = seeds  # number of runs that get averaged 
+        self.outcomes = {}  # for storing comparison outcomes
+                            # to be used for finding best N
 
     def compare_N(self, values):
-        self.outcomes = {}
+        self.outcomes = {} 
         for n in values:
             seeds_avg = []
             for s in range(1, self.seeds + 1, 1):
@@ -67,7 +77,7 @@ class CarDealerExperiment:
         return self.outcomes
 
     def find_best_N(self):
-        best_avg = -1000000000
+        best_avg = -1000000000  # very small start (average could be negative)
         best_n = 0
         for n, average in self.outcomes.items():
             if self.outcomes[n] > best_avg:
