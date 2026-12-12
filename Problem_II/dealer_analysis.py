@@ -8,27 +8,28 @@ class CarDealerMetrics:
     def __init__(self, results):
         self.results = results
 
-    def avgEndingInventory(self):
+    def avg_ending_inventory(self):
         endInvs = self.results["ending_inventory"]
         return sum(endInvs) / len(endInvs)
     
-    def avgEndingShowroom(self):
+    def avg_ending_showroom(self):
         endShows = self.results["ending_showroom"]
         return sum(endShows) / len(endShows)
 
-    def shortageDays(self):
+    def shortage_days(self):
         shortage = self.results["daily_shortage"]
         count = 0
         for i in shortage:
             if i != 0:
                 count += 1
+
         return count
     
-    def avgNetProfit(self):
+    def avg_net_profit(self):
         profits = self.results["daily_profit"]
         return sum(profits) / len(profits)
     
-    def theoreticalVsExperimental(self):
+    def theoretical_vs_experimental(self):
         demand_dist = self.results["demand_distribution"]
         lead_dist = self.results["lead_time_distribution"]
         demand_samples = self.results["daily_demand"]
@@ -51,7 +52,7 @@ class CarDealerExperiment:
         self.seeds = seeds
         self.outcomes = {}
 
-    def compareN(self, values):
+    def compare_N(self, values):
         self.outcomes = {}
         for n in values:
             seeds_avg = []
@@ -62,9 +63,10 @@ class CarDealerExperiment:
                 average = sum(daily_profit) / len(daily_profit)
                 seeds_avg.append(average)
             self.outcomes[n] = sum(seeds_avg) / len(seeds_avg)
+            
         return self.outcomes
 
-    def findBestN(self):
+    def find_best_N(self):
         best_avg = -1000000000
         best_n = 0
         for n, average in self.outcomes.items():
